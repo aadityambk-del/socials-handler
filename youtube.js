@@ -87,9 +87,9 @@ YT.post=()=>{
  const j=YT.job,b=$('#postBtn'),n=$('#postNote');b.disabled=YT.busy;
  if(!S.posted){b.textContent=S.file?'Post to YouTube':'Choose a video';n.textContent=S.file?'YouTube is live. Other platforms are still a demo.':'YouTube is connected. Add a real video to post it.';return}
  if(!j)return;
- if(j.error){$('#postTitle span').textContent='Not posted yet.';b.textContent='Try again';n.textContent=j.error;return}
- if(!j.done){$('#postTitle span').textContent='On its way.';b.textContent=`Uploading ${j.pct}%`;n.textContent='Keep this page open until the upload finishes.';return}
- $('#postTitle span').textContent='It\u2019s on YouTube.';b.textContent='See how reels perform';
+ if(j.error){$('#postTitle span').textContent='Not posted yet';b.textContent='Try again';n.textContent=j.error;return}
+ if(!j.done){$('#postTitle span').textContent='Uploading';b.textContent=`Uploading ${j.pct}%`;n.textContent='Keep this page open until the upload finishes.';return}
+ $('#postTitle span').textContent='Posted to YouTube';b.textContent='See results';
  n.replaceChildren(el('a','Open your video',{href:'https://www.youtube.com/watch?v='+encodeURIComponent(j.done.videoId),target:'_blank',rel:'noopener'}),` ${{private:'Only you can see it.',unlisted:'Anyone with the link can see it.',public:'Everyone can see it.'}[j.done.privacy]||''} YouTube may take a few minutes to process it.`);
 };
 const form=$('#ytForm');

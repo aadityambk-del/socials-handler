@@ -1,6 +1,6 @@
 // Local server: serves the site and talks to YouTube, so keys and tokens never reach the page.
 import http from 'node:http';
-import {readFile,writeFile,mkdir,rm,chmod,rename} from 'node:fs/promises';
+import {readdir,readFile,writeFile,mkdir,rm,chmod,rename} from 'node:fs/promises';
 import {randomBytes,createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,8 +14,17 @@ const AUTH=env.TEST_GOOGLE||'https://accounts.google.com',TOKEN=env.TEST_GOOGLE|
 const DATA=env.DATA_DIR||path.join(HERE,'.data'),STORE=path.join(DATA,'youtube.json');
 const S='https://www.googleapis.com/auth/';
 const SCOPE={upload:S+'youtube.upload',read:S+'youtube.readonly',stats:S+'yt-analytics.readonly',money:S+'yt-analytics-monetary.readonly'};
-const GEAR=Object.fromEntries(['shoe','bell','dumb','watch'].flatMap(k=>[k,k+'-spin']).map(k=>[`/gear/${k}.webp`,[`gear/${k}.webp`,'image/webp']]));
-const FILES={...GEAR,'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/styles.css':['styles.css','text/css'],'/app.js':['app.js','text/javascript'],'/youtube.js':['youtube.js','text/javascript'],'/scene.js':['scene.js','text/javascript']};
+// Only files the build produced can be served.
+const DIST=path.join(HERE,'dist'),TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.svg':'image/svg+xml'};
+let FILES={};
+// Read again on every page load, so a new build shows up without a restart.
+async function findFiles(){
+ const f={};
+ for(const n of await readdir(DIST,{recursive:true}).catch(()=>[])){const type=TYPES[path.extname(n)];if(type)f['/'+n.split(path.sep).join('/')]=[n,type]}
+ if(f['/index.html'])f['/']=f['/index.html'];FILES=f;
+}
+await findFiles();
+if(!FILES['/'])console.log('The site has not been built yet. Run npm install, then npm start.');
 const CHUNK=8*1024*1024;
 
 class Oops extends Error{constructor(status,code,message){super(message);this.status=status;this.code=code}}
@@ -172,7 +181,8 @@ const server=http.createServer(async(req,res)=>{
   if(![`localhost:${PORT}`,`127.0.0.1:${PORT}`].includes(req.headers.host))throw new Oops(403,'host','Open the site at '+ORIGIN);
   const url=new URL(req.url,ORIGIN),at=url.pathname,m=req.method;
   if(m==='GET'&&req.headers.host.startsWith('127.'))return send(302,'',{Location:ORIGIN+req.url});
-  if(m==='GET'&&FILES[at])return send(200,await readFile(path.join(HERE,FILES[at][0])),{'Content-Type':FILES[at][1]+(GEAR[at]?'':'; charset=utf-8'),...(GEAR[at]?{'Cache-Control':'max-age=86400'}:{}),'X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin'});
+  if(m==='GET'&&at==='/')await findFiles();
+  if(m==='GET'&&FILES[at])return send(200,await readFile(path.join(DIST,FILES[at][0])),{'Content-Type':FILES[at][1],...(at.startsWith('/assets/')?{'Cache-Control':'max-age=31536000, immutable'}:at.startsWith('/photos/')?{'Cache-Control':'max-age=86400'}:{}),'X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin'});
   if(at.startsWith('/api/')&&req.headers['x-socials-handler']!=='1')throw new Oops(403,'origin','Use the site to do this.');
   if(m!=='GET'&&req.headers.origin!==ORIGIN)throw new Oops(403,'origin','Use the site to do this.');
   if(m==='GET'&&at==='/api/youtube/status')return send(200,status());

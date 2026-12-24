@@ -30,40 +30,36 @@ const sum=a=>a.reduce((x,y)=>x+y,0),nf=n=>n.toLocaleString('en-US'),kf=n=>n>=100
 
 /* ---------- State ---------- */
 const S={cat:'shoe',on:new Set(Object.keys(PLATS)),cap:'ig',tone:'trendy',edits:{},subs:{},trend:'shoe',saved:null,stat:'all',url:null,posted:false};
-const COURT={
- bell:'<circle cx="50" cy="58" r="44"/><circle cx="50" cy="58" r="33"/>',
- dumb:'<path d="M-10 90 60-20M10 110 90-20M35 120 115-10"/>',
- shoe:'<path d="M-5 92C20 60 38 100 58 74S62 34 105 30M-5 104C24 72 42 112 66 84S72 46 105 42"/>',
- watch:'<path d="M-10 34h52a36 36 0 0 1 0 72h-52M-10 22h52a48 48 0 0 1 0 96h-52M-10 10h52a60 60 0 0 1 0 120h-52"/>'};
-const poster=(c,word,shot='')=>`<span class="poster p-${c} shot-${shot}"><svg class="court" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COURT[c]}</svg><b>${word??CATS[c].word}</b><img src="gear/${c}.webp" alt="" decoding="async"></span>`;
+// Real photographs, in platform order: YouTube, Facebook, TikTok, Instagram. The first is the sample reel. See photos/SOURCES.md.
+const photo=(c,p,small)=>{const n=Math.max(0,Object.keys(PLATS).indexOf(p));return `photos/${c}-${n}${small&&!n?'-s.jpg':'.webp'}`};
 const icon=(n,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const logo=k=>icon(k,'logo');
 const dot=k=>`<span class="dot" style="--c:var(--${k})"></span>`;
-const post=(c,p,foot)=>`<div class="post"><div class="who">${dot(p)}${PLATS[p]}</div>${poster(c)}<div class="acts">${foot??icon('heart','liked')+`<small>${LIKES[c]}</small>`+icon('text')+icon('send')}</div></div>`;
+const picture=(c,p,small=true)=>`<img src="${photo(c,p,small)}" alt="" decoding="async">`;
+const safe=s=>{const d=document.createElement('i');d.textContent=s;return d.innerHTML};
+// What the reel looks like inside a feed: actions on the side, name and caption below.
+const feedUI=(p,text,n)=>`<span class="rail">${icon('heart')}<small>${n}</small>${icon('text')}${icon('send')}</span><span class="by">${logo(p)}<b>yourhandle</b></span><span class="line">${safe(text)}</span>`;
 const LIKES={bell:'12K',dumb:'8K',shoe:'21K',watch:'6K'};
 const put=(el,html)=>{if(el.was!==html){el.was=html;el.innerHTML=html}};
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),3200)}
 function group(el,opts,isOn,pick){
- if(!el.children.length){el.innerHTML=Object.entries(opts).map(([k,v])=>`<button type="button" data-k="${k}">${PLATS[k]?dot(k):''}${v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k)}}
+ if(!el.children.length){el.innerHTML=Object.entries(opts).map(([k,v])=>`<button type="button" data-k="${k}">${PLATS[k]?logo(k):''}<span>${v}</span></button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k)}}
  $$('button',el).forEach(b=>b.setAttribute('aria-pressed',isOn(b.dataset.k)));
 }
 const catNames=Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,v.name]));
 
 /* ---------- Media ---------- */
-function media(){
- $$('[data-media]').forEach(m=>{
-  if(S.url){if($('video',m)?.src!==S.url){m.was='';m.innerHTML='<video muted loop playsinline></video>';$('video',m).src=S.url}}
-  else put(m,poster(S.cat));
- });playActive();
-}
-function playActive(){$$('[data-media] video').forEach(v=>{v.closest('.reel')===reels[active]&&!calm.matches?v.play().catch(()=>{}):v.pause()})}
+function media(){S.url?Reel.video(S.url):Reel.photo(photo(S.cat,'yt'));playActive()}
+function playActive(){Reel.play(['home','upload','captions','post'].includes(reels[active].id)&&!calm.matches)}
+const cover=(c,p)=>S.thumb?`<img src="${S.thumb}" alt="">`:picture(c,p);
 function useFile(f){
  if(!f)return;
  if(!f.type.startsWith('video/')){$('#fileNote').textContent='That file is not a video. Choose an MP4, MOV or WebM.';return}
  if(S.url)URL.revokeObjectURL(S.url);
- S.url=URL.createObjectURL(f);S.file=f;S.posted=false;window.YT?.newFile();
+ S.url=URL.createObjectURL(f);S.file=f;S.thumb=null;S.posted=false;window.YT?.newFile();
  $('#fileName').textContent=f.name;$('#fileNote').textContent='Ready. It stays on this device until you post it.';
  media();renderPost();
- $('#drop video').onerror=()=>{S.url=null;S.file=null;$('#fileName').textContent='Choose a video or drop it here';$('#fileNote').textContent='This browser can\u2019t play that video. Try an MP4.';media()};
+ Reel.ready(t=>{S.thumb=t;renderPost()},()=>{S.url=null;S.file=null;S.thumb=null;$('#fileName').textContent='Choose a video or drop it here';$('#fileNote').textContent='This browser can\u2019t play that video. Try an MP4.';media();renderPost()});
 }
 
 /* ---------- Captions ---------- */
@@ -74,15 +70,17 @@ function caption(c,p,t){
   yt:`${d.reel}${{trendy:': do this instead',help:': step by step',story:': what I got wrong'}[t]}\n\n${lead}\n${more}\n\n#shorts ${tags[0]}`,
   fb:`${lead}\n\n${more}${t==='help'?'':'\n\n'+d.ask}`}[p];
 }
+const LIMIT={ig:2200,tt:2200,yt:5000,fb:63206};
+function preview(){const t=$('#cap').value,n=[...t].length;$('#capCount').textContent=`${nf(n)} of ${nf(LIMIT[S.cap])} characters`;$('#capCount').classList.toggle('err',n>LIMIT[S.cap]);put($('#ui'),feedUI(S.cap,t.split('\n')[0],LIKES[S.cat]))}
 const capKey=()=>`${S.cat}-${S.cap}-${S.tone}`;
 function renderCaps(){
  group($('#capPlats'),PLATS,k=>k===S.cap,k=>{S.cap=k;renderCaps()});
- group($('#tones'),TONES,k=>k===S.tone,k=>{S.tone=k;renderCaps()});
+ group($('#tones'),TONES,k=>k===S.tone,k=>{S.tone=k;renderCaps();renderPost()});
  $('#cap').value=S.edits[capKey()]??caption(S.cat,S.cap,S.tone);
- $('#resetCap').disabled=!(capKey() in S.edits);
+ $('#resetCap').disabled=!(capKey() in S.edits);preview();
 }
-$('#cap').oninput=e=>{S.edits[capKey()]=e.target.value;$('#resetCap').disabled=false};
-$('#resetCap').onclick=()=>{delete S.edits[capKey()];renderCaps()};
+$('#cap').oninput=e=>{S.edits[capKey()]=e.target.value;$('#resetCap').disabled=false;preview();renderPost()};
+$('#resetCap').onclick=()=>{delete S.edits[capKey()];renderCaps();renderPost()};
 $('#copyCap').onclick=async()=>{try{await navigator.clipboard.writeText($('#cap').value);toast('Caption copied')}catch{$('#cap').select();toast('Press Ctrl or Cmd + C to copy')}};
 const subs=()=>S.subs[S.cat]??=[...CATS[S.cat].subs];
 let subI=0;
@@ -96,11 +94,11 @@ function renderTrends(){
  group($('#trendCats'),catNames,k=>k===S.trend,k=>{S.trend=k;renderTrends();const r=$('#trends');r.classList.remove('on');void r.offsetWidth;r.classList.add('on')});
  const t=CATS[S.trend].trends;
  put($('#deck'),Object.keys(PLATS).map((p,n)=>{const on=S.saved?.cat===S.trend&&S.saved.plat===p;
-  return `<div class="pop" style="--n:${n}"><article class="slab trend"><div class="who">${dot(p)}${PLATS[p]}</div>${poster(S.trend,'',p)}<h3>${t[p][0]}</h3><p>${t[p][1]}</p><button type="button" data-p="${p}" aria-pressed="${on}">${on?icon('check')+'Saved for next reel':'Use this idea'}</button></article></div>`}).join(''));
+  return `<article class="trend" style="--n:${n}"><div class="shot">${picture(S.trend,p)}</div><div class="who">${logo(p)}${PLATS[p]}</div><h3>${t[p][0]}</h3><p>${t[p][1]}</p><button type="button" data-p="${p}" aria-pressed="${on}">${on?icon('check')+'Saved':'Save idea'}</button></article>`}).join(''));
 }
 $('#deck').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p,on=b.getAttribute('aria-pressed')==='true';
  S.saved=on?null:{cat:S.trend,plat:p};
- $$('button',$('#deck')).forEach(x=>{const y=!on&&x===b;x.setAttribute('aria-pressed',y);x.innerHTML=y?icon('check')+'Saved for next reel':'Use this idea'});
+ $$('button',$('#deck')).forEach(x=>{const y=!on&&x===b;x.setAttribute('aria-pressed',y);x.innerHTML=y?icon('check')+'Saved':'Save idea'});
  renderNext()};
 
 /* ---------- Post ---------- */
@@ -108,19 +106,20 @@ const plural=n=>n===1?'1 feed':n+' feeds';
 const YT_ON=()=>!!window.YT?.on&&S.on.has('yt');
 function renderPost(){
  if(window.YT?.busy)S.posted=true;
- const on=Object.keys(PLATS).filter(k=>S.on.has(k)),phone=innerWidth<=860&&innerWidth<innerHeight,low=innerWidth<=860&&!phone;
- const spots=phone?[[-116,-88],[116,-88],[-116,96],[116,96]]:low?[[-118,-10],[118,-10],[-228,14],[228,14]]:[[-250,-34],[250,-34],[-448,44],[448,44]];
- if(phone){const m=innerWidth/2-72;spots.forEach(s=>s[0]=Math.sign(s[0])*Math.min(116,m))}
- put($('#fly'),on.map((p,n)=>{const [x,y]=spots[n];return `<div class="slab fly" style="--n:${n};--x:${x}px;--y:${y}px;--k:${x<0?7:-7}deg">${post(S.cat,p,p==='yt'&&YT_ON()?YT.badge():icon('check')+(YT_ON()?'Demo only':'Posted'))}</div>`}).join(''));
- $('#launch').classList.toggle('gone',S.posted);
+ const on=Object.keys(PLATS).filter(k=>S.on.has(k)),cols=slimMq.matches&&on.length>1?2:on.length||1,rows=Math.ceil(on.length/cols);
+ $('#launch').style.setProperty('--cols',slimMq.matches?2:4);$('#fly').style.gridTemplateColumns=`repeat(${cols},var(--w))`;
+ put($('#fly'),on.map((p,n)=>{const last=on.length%cols&&n===on.length-1&&cols===2,dx=last?0:(cols-1)/2-n%cols,dy=(rows-1)/2-Math.floor(n/cols),text=(S.edits[`${S.cat}-${p}-${S.tone}`]??caption(S.cat,p,S.tone)).split('\n')[0];
+  return `<div class="fly${last?' last':''}" style="--n:${n};--x:${dx};--y:${dy}"><div class="frame solid">${cover(S.cat,'yt')}</div><div class="meta"><div class="who">${logo(p)}${PLATS[p]}</div><p>${safe(text)}</p><span class="state">${p==='yt'&&YT_ON()?YT.badge():icon('check')+(YT_ON()?'Demo only':'Posted')}</span></div></div>`}).join(''));
+ const was=$('#launch').classList.contains('gone');
+ $('#launch').classList.toggle('gone',S.posted);if(was!==S.posted){shown=[-1,-1,-1];frame()}
  $('#fly').setAttribute('aria-hidden',!S.posted);
- $('#postTitle span').textContent=S.posted?'It\u2019s everywhere.':'One click. Gone.';
- const b=$('#postBtn');b.textContent=S.posted?'See how reels perform':on.length?`Post to ${plural(on.length)}`:'Choose platforms';
+ $('#postTitle span').textContent=S.posted?'Posted':'Ready to post';
+ const b=$('#postBtn');b.textContent=S.posted?'See results':on.length?`Post to ${plural(on.length)}`:'Choose platforms';
  $('#postNote').textContent=S.posted?'Demo only: nothing was really posted.':on.length?'Each feed gets its own caption.':'No platforms are selected yet.';
  if(YT_ON())YT.post();
 }
 $('#postBtn').onclick=()=>{if(S.posted)return go('stats');if(!S.on.size)return go('upload');if(YT_ON())return YT.ask();launch()};
-function launch(){S.posted=true;renderPost();$('#launch').classList.remove('gone');void $('#launch').offsetWidth;$('#launch').classList.add('gone');kickGear()}
+function launch(){S.posted=true;renderPost();$('#launch').classList.remove('gone');void $('#launch').offsetWidth;$('#launch').classList.add('gone')}
 
 /* ---------- Stats ---------- */
 const tip=$('#tip');
@@ -142,19 +141,19 @@ function renderStats(){
  const d=daily(),total=sum(d),ks=keys(),eng=sum(ks.map(k=>sum(VIEWS[k])*ENG[k]))/total,rv=reelViews(ks),color=S.stat==='all'?'var(--ink)':`var(--${S.stat})`;
  $('#nums').innerHTML=`<div><dt>Views</dt><dd>${kf(total)}</dd></div><div><dt>Engagement</dt><dd>${(eng*100).toFixed(1)}%</dd></div><div><dt>New followers</dt><dd>${nf(sum(ks.map(k=>FOLLOW[k])))}</dd></div>`;
  $('#statSay').textContent=`${CATS[rv[0][0]].reel} is your top reel${S.stat==='all'?'':' on '+PLATS[S.stat]}, with ${Math.round(rv[0][1]/total*100)}% of all views.`;
- $('#bars').innerHTML=rv.map(([c,v],n)=>`<div class="hb"><span>${CATS[c].reel}</span><span><i style="width:${v/rv[0][1]*100}%;--n:${n};--c:${color}"></i></span><span>${kf(v)}</span></div>`).join('');
+ $('#bars').innerHTML=rv.map(([c,v],n)=>`<div class="hb pic">${picture(c,'yt')}<span>${CATS[c].reel}</span><span><i style="width:${v/rv[0][1]*100}%;--n:${n};--c:${color}"></i></span><span>${kf(v)}</span></div>`).join('');
  drawLine(d,DAYS.map(x=>x+' Dec'),color);
 }
 function drawLine(d,names,color){
  const last=d.length-1,ticks=[...new Set([0,Math.round(last/3),Math.round(last*2/3),last])];
- const box=$('#line'),W=box.clientWidth||560,H=Math.max(120,Math.min(180,innerHeight*.19)),l=40,b=22,t=14,max=niceMax(Math.max(...d)),X=i=>l+10+i*(W-l-24)/last,Y=v=>H-b-(v/max)*(H-b-t);
+ const box=$('#line'),W=box.clientWidth||560,H=Math.max(150,Math.min(300,innerHeight*.3)),l=40,b=22,t=14,max=niceMax(Math.max(...d)),X=i=>l+10+i*(W-l-24)/last,Y=v=>H-b-(v/max)*(H-b-t);
  $('#lineTable').innerHTML=`<table><thead><tr><th>Day</th><th>Views</th></tr></thead><tbody>${d.map((v,i)=>`<tr><th>${names[i]}</th><td>${nf(v)}</td></tr>`).join('')}</tbody></table>`;
  const path=curve(d.map((v,i)=>[X(i),Y(v)])),best=d.indexOf(Math.max(...d));
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="Views per day. Peak ${nf(d[best])} on ${names[best]}. Use arrow keys to read each day.">
  ${[0,.5,1].map(f=>`<line x1="${l}" x2="${W}" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(max*f)+4}" text-anchor="end">${kf(max*f)}</text>`).join('')}
  ${ticks.map(i=>`<text x="${X(i)}" y="${H-4}" text-anchor="middle">${names[i]}</text>`).join('')}
- <defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><g class="wipe"><path d="${path}L${X(last)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#fade)"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g>
- <line class="cross" y1="${t}" y2="${Y(0)}" stroke="var(--soft)" opacity="0"/><circle class="pt" r="5" cx="${X(best)}" cy="${Y(d[best])}" fill="${color}" stroke="var(--card)" stroke-width="2"/></svg>`;
+ <defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".12"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><g class="wipe"><path d="${path}L${X(last)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#fade)"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>
+ <line class="cross" y1="${t}" y2="${Y(0)}" stroke="var(--soft)" opacity="0"/><circle class="pt" r="5" cx="${X(best)}" cy="${Y(d[best])}" fill="${color}" stroke="var(--bg)" stroke-width="2"/></svg>`;
  const svg=$('svg',box),cross=$('.cross',svg),pt=$('.pt',svg);let cur=best;
  const at=i=>{cur=i;const r=svg.getBoundingClientRect(),s=r.width/W;cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',.6);pt.setAttribute('cx',X(i));pt.setAttribute('cy',Y(d[i]));showTip(`${names[i]}\n${nf(d[i])} views`,r.left+X(i)*s,r.top+Y(d[i])*s)};
  const off=()=>{hideTip();cross.setAttribute('opacity',0);pt.setAttribute('cx',X(best));pt.setAttribute('cy',Y(d[best]))};
@@ -176,7 +175,7 @@ function renderRev(){
 }
 const usd=n=>'$'+(n>=100||n===0?nf(Math.round(n)):n.toFixed(2));
 function drawCols(ks,months,rev,tot){
- const box=$('#cols'),end=months.length-1,W=box.clientWidth||560,H=Math.max(150,Math.min(230,innerHeight*.26)),l=42,b=22,t=20,max=niceMax(Math.max(...tot)),bw=24,step=(W-l)/months.length,Y=v=>H-b-(v/max)*(H-b-t);
+ const box=$('#cols'),end=months.length-1,W=box.clientWidth||560,H=Math.max(170,Math.min(340,innerHeight*.36)),l=42,b=22,t=20,max=niceMax(Math.max(...tot)),bw=24,step=(W-l)/months.length,Y=v=>H-b-(v/max)*(H-b-t);
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly ad revenue: ${months.map((m,i)=>m+' '+usd(tot[i])).join(', ')}">
  ${[0,.5,1].map(f=>`<line x1="${l}" x2="${W}" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(max*f)+4}" text-anchor="end">${usd(max*f)}</text>`).join('')}
  ${months.map((m,i)=>{let a=0;const x=l+step*(i+.5)-bw/2;return `<g class="col" style="--n:${i};--y0:${Y(0)}px">`+ks.map((k,n)=>{const y1=Y(a),y0=Y(a+=rev[k][i]),h=Math.max(1,y1-y0-(n?2:0)),c=Math.min(4,h),top=n===ks.length-1;return top?`<path d="M${x} ${y0+h}V${y0+c}q0-${c} 4-${c}h${bw-8}q4 0 4 ${c}V${y0+h}z" fill="var(--${k})"/>`:`<rect x="${x}" y="${y0}" width="${bw}" height="${h}" fill="var(--${k})"/>`}).join('')+`</g><text x="${x+bw/2}" y="${H-4}" text-anchor="middle">${m}</text>${i===end?`<text class="strong" x="${x+bw/2}" y="${Y(tot[i])-7}" text-anchor="middle">${usd(tot[i])}</text>`:''}<rect data-i="${i}" x="${l+step*i}" y="0" width="${step}" height="${H}" fill="transparent"/>`}).join('')}</svg>`;
@@ -193,7 +192,7 @@ function renderNext(){
  const {cat,plat,t}=nextPlan(),pay=Object.keys(PLATS).sort((a,b)=>rpm(b)-rpm(a))[0];
  $('#nextIdea').textContent=t[1];
  $('#plan').innerHTML=`<dt>Trend</dt><dd>${t[0]}</dd><dt>Lead with</dt><dd>${PLATS[plat]}</dd>${window.YT?.on?'':`<dt>Pays best</dt><dd>${PLATS[pay]}, $${rpm(pay).toFixed(2)} per 1,000 views</dd>`}<dt>Why</dt><dd>${S.saved?'You saved this idea':CATS[cat].name+' gets your most views'+(window.YT?.on?' in the sample results':'')}</dd>`;
- put($('#nextPost'),post(cat,plat));
+ put($('#nextPost'),picture(cat,plat)+`<div class="ui">${feedUI(plat,t[0],LIKES[cat])}</div>`);
 }
 $('#startNext').onclick=()=>{setCat(nextPlan().cat);go('upload');toast(`${CATS[S.cat].name} is set. Add your video.`)};
 
@@ -212,17 +211,24 @@ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');useFile(e.dataT
 /* ---------- Reel scroll ---------- */
 const feed=$('#feed'),reels=$$('.reel');let active=0;
 const header=$('header'),pill=$('.pill'),links=$$('nav a'),slimMq=matchMedia('(max-width: 860px)');
-const sky=reels.map(r=>{const d=document.createElement('div');d.className='sky sky-'+r.id;$('#ground').append(d);return d});
 // Screen positions are measured when the layout changes, never while scrolling.
-let vh=0,tops=[],ends=[],shown=[-1,-1,-1],leap=false;
-function measure(){vh=feed.clientHeight;tops=reels.map(r=>r.offsetTop);ends=reels.map((r,i)=>tops[i]+r.offsetHeight-vh)}
+let slots=[],vh=0,tops=[],ends=[],shown=[-1,-1,-1],leap=false;
+function measure(){vh=feed.clientHeight;tops=reels.map(r=>r.offsetTop);ends=reels.map((r,i)=>tops[i]+r.offsetHeight-vh);
+ const f=feed.getBoundingClientRect(),st=feed.scrollTop;slots=reels.map((r,i)=>{if(!i)return {x:f.left,y:0,w:f.width,h:vh,r:0,full:true};const s=$('[data-slot]',r);if(!s)return null;const b=s.getBoundingClientRect();return {x:b.left,y:b.top+st,w:b.width,h:b.height,r:14}});shown=[-1,-1,-1]}
+// The one reel is fixed on screen. It travels between the places each screen leaves for it.
+function place(i,st){const s=slots[i];if(!s||(reels[i].id==='post'&&S.posted))return null;return s.full?s:{...s,y:s.y-(leap?tops[i]:Math.max(tops[i],Math.min(ends[i],st)))}}
 function backdrop(a,b,m){
- if(shown[0]===a&&shown[1]===b&&shown[2]===m)return;
- if(shown[0]!==a||shown[1]!==b)sky.forEach((d,i)=>{d.style.visibility=i===a||i===b?'visible':'hidden';d.style.zIndex=i===b?1:0;if(i===a)d.style.opacity=1});
- if(a!==b)sky[b].style.opacity=m;
- shown=[a,b,m];drawGear(a,b,m);
+ const st=feed.scrollTop;
+ if(shown[0]===a&&shown[1]===b&&shown[2]===m&&shown[3]===st)return;
+ shown=[a,b,m,st];
+ let p=place(a,st),q=a===b?p:place(b,st);const d=b>a?vh:-vh;
+ if(!p&&q)p={...q,y:q.y+d};if(!q&&p)q={...p,y:p.y-d};
+ Reel.draw(p,q,m);
+ // While the opening photo shrinks, the words on either side of it take turns.
+ const near=!leap&&a===0&&b===1;copyA.style.opacity=near?Math.max(0,1-m*2.4):1;copyB.style.opacity=near?Math.max(0,(m-.6)/.4):1;
 }
-function movePill(){const a=links.find(x=>x.hasAttribute('aria-current'));pill.style.opacity=a?1:0;if(a){pill.style.width=a.offsetWidth+'px';pill.style.transform=`translateX(${a.offsetLeft}px)`}}
+const copyA=$('#home .copy'),copyB=$('#upload .copy');
+function movePill(){const a=links.find(x=>x.hasAttribute('aria-current'));pill.style.opacity=a?1:0;if(a){pill.style.height=a.offsetHeight+'px';pill.style.transform=`translateY(${a.offsetTop}px)`}}
 function setActive(now){
  if(now===active&&reels[now].classList.contains('on'))return;
  reels[active].classList.remove('on');active=now;reels[now].classList.add('on');hideTip();playActive();
@@ -292,17 +298,9 @@ feed.addEventListener('wheel',e=>{
 addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  const s={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];if(s){const r=reels[active],tall=r.offsetHeight-feed.clientHeight>4;if(tall&&(s>0?feed.scrollTop<r.offsetTop+r.offsetHeight-feed.clientHeight-4:feed.scrollTop>r.offsetTop+4)){e.preventDefault();feed.scrollBy({top:s*feed.clientHeight*.6,behavior:'smooth'})}else{e.preventDefault();next(s)}}});
 
-/* ---------- Hero phone ---------- */
-$('.s1').innerHTML=post('dumb','ig');$('.s2').innerHTML=post('shoe','tt');$('.s3').innerHTML=post('watch','yt');
-const order=['shoe','bell','watch','dumb'];let hero=0;
-$('#strip').innerHTML=order.map(c=>poster(c)).join('');
-const heroNext=()=>{hero=(hero+1)%4;$('#strip').style.transform=`translateY(${-hero*100}%)`};
-let auto=0;const autoT=setInterval(()=>{if(calm.matches||auto++>=3)return clearInterval(autoT);heroNext()},1800);
-$('#heroPhone').onclick=()=>{clearInterval(autoT);heroNext()};
-
 /* ---------- Theme ---------- */
 const themeBtn=$('#theme');
-function theme(t){root.dataset.theme=t;themeBtn.setAttribute('aria-pressed',t==='dark');$('meta[name=theme-color]').content=t==='dark'?'#12240F':'#FFE4D2';}
+function theme(t){root.dataset.theme=t;themeBtn.setAttribute('aria-pressed',t==='dark');$('meta[name=theme-color]').content=t==='dark'?'#131517':'#F6F7F7';}
 themeBtn.onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';store.set('theme',t);theme(t)};
 
 const startAt=location.hash.slice(1);
@@ -311,4 +309,4 @@ measure();frame();if(startAt)go(startAt,true);
 new ResizeObserver(()=>{const i=aim?-1:active,off=feed.scrollTop-(tops[i]??0);measure();if(i>=0&&!leap&&Math.abs(off)<4)feed.scrollTop=tops[i];frame()}).observe(feed);
 reels.forEach(r=>new ResizeObserver(()=>{measure();tick()}).observe(r));
 document.fonts?.ready.then(movePill);
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{renderStats();renderRev();renderPost();measure();shown=[-1,-1,-1];frame();movePill()},120)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{renderStats();renderRev();renderPost();measure();frame();movePill()},120)});

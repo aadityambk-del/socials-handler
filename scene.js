@@ -1,36 +1,35 @@
-// Running and gym gear behind the feed. Pre-drawn pictures, so nothing is redrawn while the page is still.
+// The one reel. A single photo or video that fills the opening screen, then shrinks into the frame each later screen leaves for it.
 {
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),FRAMES=40,COLS=8,CELL=360;
-// Where each object rests on each reel: x and y from -1 to 1, radius as a share of the short side.
-const wide={
- shoe:  [[-.33,-.8,.12],[1.02,.56,.17],[.12,-.86,.15],[-1.04,-.98,.15],[-.8,.5,.13],[-.9,-.92,.2],[.12,.62,.08],[.1,.62,.13]],
- bell:  [[1.3,1.3,.1],[-.96,-.72,.2],[1.02,.58,.13],[1.02,-.95,.16],[.84,.42,.12],[1.2,1,.12],[-1,-.8,.17],[-.98,-1.1,.17]],
- dumb:  [[-1.02,-.98,.17],[0,-.82,.11],[-1.02,.42,.11],[1.03,.5,.1],[-.62,-.82,.13],[1.02,.52,.11],[.97,-.84,.16],[1,.52,.14]],
- watch:[[.03,.72,.05],[-.03,.72,.07],[.02,.7,.07],[-.42,1.02,.06],[.68,-.78,.08],[-.05,-.78,.07],[-.06,-.7,.07],[.86,-.7,.1]]};
-const slim={
- shoe:  [[.42,.275,.075],[1.06,1.02,.2],[1.08,1.02,.18],[1.08,1,.15],[-1.5,1,.15],[1,.98,.16],[1.04,.98,.15],[1.05,.92,.16]],
- bell:  [[1.6,1.3,.1],[-1,-.42,.2],[-1.05,-.45,.19],[-1.5,-1,.1],[.86,-.7,.1],[-1.5,-1,.1],[-1.5,-1,.1],[-1.02,-.5,.2]],
- dumb:  [[-1.4,.9,.1],[1,-.5,.17],[1.02,-.4,.16],[1.5,0,.1],[-.86,-.72,.12],[1.5,0,.1],[1.5,0,.1],[1,-.6,.18]],
- watch:[[.74,.3,.04],[1.3,.4,.06],[1.3,.5,.06],[1.3,.7,.06],[1.35,.6,.07],[1.4,.4,.05],[1.4,.4,.05],[1.3,.3,.07]]};
-const box=document.getElementById('gear'),BASE=400;
-const gear=Object.keys(wide).map(k=>{
- const el=document.createElement('div'),bob=document.createElement('div'),img=new Image(),cv=document.createElement('canvas');
- el.className='gear '+k;img.src=`gear/${k}.webp`;img.alt='';cv.width=cv.height=CELL;bob.append(img,cv);el.append(bob);box.append(el);
- return {k,el,bob,img,cv,x:cv.getContext('2d'),shown:0,sheet:null}});
-// Spin frames load after the page is up. Until then the gear glides without spinning.
-const loadSpins=()=>gear.forEach(async g=>{try{const i=new Image();i.src=`gear/${g.k}-spin.webp`;await i.decode();g.sheet=await createImageBitmap(i)}catch{}});
-document.readyState==='complete'?setTimeout(loadSpins,200):addEventListener('load',()=>setTimeout(loadSpins,200));
-let W=innerWidth,H=innerHeight;
-function draw(a=0,b=0,m=0){
- const set=W<=860&&W<H?slim:wide,still=calm.matches,e=still?Math.round(m):m*m*(3-2*m),n=still?0:Math.round(m*FRAMES)%FRAMES;
- for(const g of gear){const p=set[g.k][a],q=set[g.k][b],mix=j=>p[j]+(q[j]-p[j])*e;
-  g.el.style.transform=`translate3d(${W/2*(1+mix(0))-BASE/2}px,${H/2*(1-mix(1))-BASE/2}px,0) scale(${mix(2)*Math.min(W,H)*2.36/BASE})`;
-  const f=g.sheet?n:0;if(f===g.shown)continue;
-  if(f){g.x.clearRect(0,0,CELL,CELL);g.x.drawImage(g.sheet,f%COLS*CELL,(f/COLS|0)*CELL,CELL,CELL,0,0,CELL,CELL)}
-  if(!f!==!g.shown){g.cv.style.opacity=f?1:0;g.img.style.opacity=f?0:1}
-  g.shown=f}}
-window.drawGear=draw;
-window.kickGear=()=>{if(!calm.matches)gear.forEach((g,i)=>g.bob.animate([{transform:'none'},{transform:`translateY(-34%) rotate(${i%2?-24:24}deg)`,easing:'ease-in-out'},{transform:'none'}],{duration:900,delay:i*50,easing:'cubic-bezier(.2,.8,.3,1)'}))};
-addEventListener('resize',()=>{W=innerWidth;H=innerHeight});
-draw();
+const box=document.getElementById('reel'),inner=document.getElementById('reelBox');
+let layer=null,W=1000,H=1500,last=null,settle,playing=false;
+const mix=(a,b,t)=>a+(b-a)*t;
+function draw(p,q,m){
+ last=[p,q,m];
+ if(!p){box.style.visibility='hidden';return}
+ const e=m*m*(3-2*m),x=mix(p.x,q.x,e),y=mix(p.y,q.y,e),w=mix(p.w,q.w,e),h=mix(p.h,q.h,e),r=mix(p.r,q.r,e),full=mix(+!!p.full,+!!q.full,e);
+ if(y>innerHeight||y+h<0){box.style.visibility='hidden';return}
+ box.style.visibility='visible';
+ box.style.clipPath=`inset(${y}px ${innerWidth-x-w}px ${innerHeight-y-h}px ${x}px round ${r}px)`;
+ // Uniform scale only, so the picture never stretches. On a wide screen the crop starts just above the runner's head.
+ const wide=w>h?full:0,s=Math.max(w/W,h/H),spare=1-h/(H*s),top=mix(spare*.62,Math.min(spare,.375),wide);
+ inner.style.transform=`translate3d(${x-(W*s-w)*.42}px,${y-H*s*top}px,0) scale(${s})`;
+ // The browser redraws it sharply once it stops moving.
+ if(m>0&&m<1){inner.style.willChange='transform';clearTimeout(settle);settle=setTimeout(()=>inner.style.willChange='',160)}
+ box.style.setProperty('--full',full);
+}
+const again=()=>last&&draw(...last);
+function size(w,h){W=1000;H=1000*h/w;inner.style.width=W+'px';inner.style.height=H+'px';again()}
+function show(el,w,h){
+ const old=layer;layer=el;inner.append(el);size(w,h);
+ if(old)el.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'}).finished.catch(()=>{}).then(()=>old.remove());
+}
+let token=0,done=null,fail=null;
+window.Reel={draw,
+ async photo(src){if(layer?.dataset.src===src)return;const my=++token,i=new Image();i.alt='';i.dataset.src=src;i.src=src;try{await i.decode()}catch{return}if(my===token)show(i,i.naturalWidth,i.naturalHeight)},
+ video(src){if(layer?.dataset.src===src)return;const my=++token,v=document.createElement('video');Object.assign(v,{muted:true,loop:true,playsInline:true});v.dataset.src=src;
+  v.onloadeddata=()=>{if(my!==token)return;show(v,v.videoWidth||9,v.videoHeight||16);if(playing)v.play().catch(()=>{});
+   const c=document.createElement('canvas'),k=Math.min(1,540/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);done?.(c.toDataURL('image/jpeg',.82))};
+  v.onerror=()=>{if(my===token)fail?.()};v.src=src},
+ ready(ok,no){done=ok;fail=no},
+ play(on){playing=on;const v=layer?.tagName==='VIDEO'?layer:null;if(v)on?v.play().catch(()=>{}):v.pause()}};
 }

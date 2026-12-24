@@ -37,6 +37,7 @@ Never share `.env`, post it online or paste the secret into a chat.
 ## 5. Start the site
 
 ```bash
+npm install
 npm start
 ```
 

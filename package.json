@@ -2,9 +2,23 @@
   "name": "socials-handler",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.9" },
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.mjs",
+    "start": "vite build --logLevel warn && node --env-file-if-exists=.env server.mjs",
+    "build": "vite build",
     "test": "node --test test/youtube.test.mjs"
+  },
+  "dependencies": {
+    "@astryxdesign/cli": "^0.7.35",
+    "@astryxdesign/core": "^0.7.35",
+    "@astryxdesign/theme-neutral": "^0.7.35",
+    "@stylexjs/stylex": "^0.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
   }
 }

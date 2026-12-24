@@ -19,7 +19,9 @@ async function signIn(q=''){
 }
 const good={title:'Easy run',description:'Say a sentence',privacy:'private',madeForKids:false,size:10,type:'video/mp4'};
 
-test('secrets and project files are never served',async()=>{for(const p of ['/.env','/.data/youtube.json','/server.mjs','/%2e%2e/.env','/package.json'])assert.equal((await fetch(B+p)).status,404)});
+test('secrets and project files are never served',async()=>{for(const p of ['/.env','/.data/youtube.json','/server.mjs','/%2e%2e/.env','/package.json','/src/main.jsx','/assets/../../server.mjs','/node_modules/react/package.json'])assert.equal((await fetch(B+p)).status,404)});
+test('the built page and every file it names are served',async()=>{const r=await fetch(B+'/'),h=await r.text();assert.equal(r.status,200);assert.equal(r.headers.get('x-frame-options'),'DENY');
+ const files=[...h.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(x=>x[1]);assert.ok(files.some(f=>f.endsWith('.js'))&&files.some(f=>f.endsWith('.css')));for(const f of files)assert.equal((await fetch(B+f)).status,200,f)});
 test('other websites cannot use the server',async()=>{
  assert.equal((await fetch(B+'/api/youtube/status')).status,403);
  assert.equal((await api('/api/youtube/disconnect',{method:'POST',headers:{Origin:'https://evil.example'}})).status,403);
