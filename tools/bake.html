@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Redraw gear pictures</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@700&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<canvas id="gear" hidden></canvas><p id="s">Drawing</p>
+<script type="module">
+// Served by tools/bake.mjs, which saves each picture into /gear.
+await document.fonts.load('700 58px Onest');const {bake}=await import('./gear-models.js');
+await bake((name,b)=>fetch('/save/'+name,{method:'POST',body:b}));s.textContent='Done';
+</script>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Socials Handler: one video, every feed</title>
+<meta name="description" content="Upload one running or gym video, get captions for every platform, post with one click and see what to make next.">
+<meta name="theme-color" content="#FFDFCB">
+<script>try{if(localStorage.theme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Onest:wght@400..700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4zM8 9.5h8M8 13h5"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 1.500 1 2.500 2 2.500 2 0 1.500-4 2-9z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4m5 4V6m5 10v-7"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm2.500 6c-.5-1-1.500-1.500-2.500-1.500-1.500 0-2.500.8-2.500 2.100 0 2.900 5.200 1.700 5.200 4.700 0 1.400-1.200 2.200-2.700 2.200-1.300 0-2.300-.6-2.800-1.700M12 6v1.500m0 9V18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14.500 6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.500 6 6 6-6"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2m0 15v2m9.500-9.500h-2m-15 0h-2m16.200-6.700-1.400 1.400M6.700 17.300l-1.400 1.400m13.400 0-1.400-1.400M6.700 6.700 5.300 5.300"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 4 3 10l7 3.500L14 21zM10 13.500 21 4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+</defs></svg>
+
+<a class="skip" href="#upload">Skip to upload</a>
+<div id="ground" aria-hidden="true"></div>
+<div id="gear" aria-hidden="true"></div>
+
+<header>
+  <a class="brand" href="#home">Socials Handler</a>
+  <nav aria-label="Main"><i class="pill" aria-hidden="true"></i>
+    <a href="#upload"><svg><use href="#i-upload"/></svg>Upload</a>
+    <a href="#captions"><svg><use href="#i-text"/></svg>Captions</a>
+    <a href="#trends"><svg><use href="#i-flame"/></svg>Trends</a>
+    <a href="#stats"><svg><use href="#i-chart"/></svg>Stats</a>
+    <a href="#revenue"><svg><use href="#i-coin"/></svg>Revenue</a>
+  </nav>
+  <button id="theme" class="round" type="button" aria-label="Dark mode" aria-pressed="false"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+</header>
+<div class="pager"><button class="round" type="button" data-step="-1" aria-label="Previous screen"><svg><use href="#i-up"/></svg></button><button class="round" type="button" data-step="1" aria-label="Next screen"><svg><use href="#i-down"/></svg></button></div>
+
+<main id="feed" tabindex="-1">
+<section class="reel" id="home">
+  <div class="plinth" aria-hidden="true"></div>
+  <div class="copy">
+    <h1 class="stretch"><span>One video.</span><span>Every feed.</span></h1>
+    <p>Film your run or gym session once. Get captions for each platform, post it everywhere, and see what to make next.</p>
+    <a class="btn" href="#upload">Upload a video</a>
+  </div>
+  <div class="scene">
+    <div class="slab s1" data-tilt style="--t:12deg;--d:13dvh"></div>
+    <button class="phone" id="heroPhone" type="button" data-tilt style="--t:12deg;--d:3dvh" aria-label="Show the next reel in the phone"><span class="island"></span><span class="screen"><span class="strip" id="strip"></span></span></button>
+    <div class="slab s2" data-tilt style="--t:12deg;--d:20dvh"></div>
+    <div class="slab s3" data-tilt style="--t:12deg;--d:30dvh"></div>
+    <img class="front" src="gear/bell.webp" alt="" style="--d:47dvh">
+  </div>
+</section>
+
+<section class="reel flip" id="upload">
+  <div class="copy">
+    <h2 class="stretch"><span>Drop in</span><span>your workout</span></h2>
+    <fieldset><legend>What is it about?</legend><div class="chips" id="cats"></div></fieldset>
+    <fieldset><legend>Where should it go?</legend><div class="chips" id="plats"></div></fieldset>
+    <div class="ytbar" data-yt></div>
+    <a class="btn" href="#captions">Write my captions</a>
+  </div>
+  <div class="stage">
+    <label class="slab drop" id="drop" data-tilt style="--t:0deg;--d:7dvh">
+      <input type="file" id="file" accept="video/*">
+      <span class="media" data-media></span>
+      <span class="dropbar"><svg><use href="#i-upload"/></svg><span id="fileName">Choose a video or drop it here</span></span>
+    </label>
+    <p class="note" id="fileNote" role="status">Using a sample video. Yours stays on this device.</p>
+  </div>
+</section>
+
+<section class="reel" id="captions">
+  <div class="copy wide">
+    <h2 class="stretch"><span>Captions,</span><span>already written</span></h2>
+    <div class="seg" id="capPlats" role="group" aria-label="Platform"></div>
+    <div class="paper">
+      <div class="chips small" id="tones" role="group" aria-label="Caption style"></div>
+      <label class="sr" for="cap">Caption</label>
+      <textarea id="cap" rows="6"></textarea>
+      <div class="row"><button class="link" type="button" id="resetCap">Undo my edits</button><button class="link" type="button" id="copyCap">Copy caption</button></div>
+    </div>
+    <a class="btn" href="#trends">Check what's trending</a>
+  </div>
+  <div class="stage">
+    <div class="slab tall" data-tilt style="--t:0deg;--d:8dvh"><span class="media" data-media></span><span class="sub" id="sub"></span></div>
+    <label class="switch"><input type="checkbox" id="subsOn" checked><span></span>Auto subtitles</label>
+    <details class="lines"><summary>Edit subtitles</summary><div id="lines"></div></details>
+  </div>
+</section>
+
+<section class="reel stack" id="trends">
+  <div class="copy bar">
+    <h2 class="stretch"><span>Hot right now</span></h2>
+    <div class="chips" id="trendCats" role="group" aria-label="Category"></div>
+  </div>
+  <div class="deck" id="deck"></div>
+  <p class="note">Sample trends. Pick an idea to save it for your next reel.</p>
+</section>
+
+<section class="reel stack" id="post">
+  <div class="copy mid">
+    <h2 class="stretch" id="postTitle"><span>One click. Gone.</span></h2>
+    <button class="btn big" type="button" id="postBtn">Post</button>
+    <p class="note" id="postNote" role="status"></p>
+  </div>
+  <div class="launch" id="launch">
+    <div id="fly"></div>
+    <div class="slab core" data-tilt style="--t:0deg;--d:5dvh"><span class="media" data-media></span></div>
+  </div>
+</section>
+
+<section class="reel" id="stats">
+  <div class="copy">
+    <h2 class="stretch"><span>See what</span><span>worked</span></h2>
+    <div class="chips" id="statPlats" role="group" aria-label="Platform"></div>
+    <p class="insight" id="statSay" aria-live="polite"></p>
+    <p class="note" id="statNote"></p>
+    <div class="ytbar" data-yt></div>
+  </div>
+  <div class="slab panel" data-tilt style="--t:0deg;--d:6dvh">
+    <dl class="nums" id="nums"></dl>
+    <h3 id="lineTitle">Views per day</h3><div class="chart" id="line"></div>
+    <h3 id="barsTitle">Your reels by views</h3><div id="bars"></div>
+    <details><summary>View as table</summary><div class="tbl" id="lineTable"></div></details>
+  </div>
+</section>
+
+<section class="reel flip" id="revenue">
+  <div class="copy">
+    <h2 class="stretch"><span>What your</span><span>reels earn</span></h2>
+    <p class="insight" id="revSay"></p>
+    <p class="note" id="revNote"></p>
+    <div class="ytbar" data-yt="revenue"></div>
+  </div>
+  <div class="slab panel" data-tilt style="--t:0deg;--d:6dvh">
+    <h3 id="revTitle">Ad revenue by month</h3>
+    <ul class="legend" id="legend"></ul>
+    <div class="chart" id="cols"></div>
+    <div class="tbl" id="revTable"></div>
+  </div>
+</section>
+
+<section class="reel" id="next">
+  <div class="copy">
+    <h2 class="stretch"><span>Film this</span><span>next</span></h2>
+    <p class="insight" id="nextIdea"></p>
+    <dl class="plan" id="plan"></dl>
+    <button class="btn" type="button" id="startNext">Start this reel</button>
+  </div>
+  <div class="stage"><div class="slab tall" data-tilt style="--t:0deg;--d:8dvh" id="nextPost"></div></div>
+</section>
+</main>
+<dialog id="ytForm" aria-labelledby="ytTitleH">
+  <form method="dialog" novalidate>
+    <h2 id="ytTitleH">Post to YouTube</h2>
+    <p class="note" id="ytWho"></p>
+    <label for="ytTitle">Title</label><input id="ytTitle" maxlength="100" autocomplete="off">
+    <label for="ytDesc">Description</label><textarea id="ytDesc" rows="5"></textarea>
+    <fieldset><legend>Who can see it?</legend><div class="picks">
+      <label><input type="radio" name="privacy" value="private" checked><span>Only me</span></label>
+      <label><input type="radio" name="privacy" value="unlisted"><span>Anyone with the link</span></label>
+      <label><input type="radio" name="privacy" value="public"><span>Everyone</span></label></div></fieldset>
+    <fieldset><legend>Is it made for kids?</legend><div class="picks">
+      <label><input type="radio" name="kids" value="no"><span>No</span></label>
+      <label><input type="radio" name="kids" value="yes"><span>Yes</span></label></div></fieldset>
+    <p class="err" id="ytErr" role="alert"></p>
+    <p class="note">By posting, you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>.</p>
+    <div class="row"><button class="link" type="button" id="ytCancel">Cancel</button><button class="btn" type="submit" id="ytSend">Post to YouTube</button></div>
+  </form>
+</dialog>
+<div id="tip" role="presentation"></div>
+<div id="toast" role="status"></div>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+<script src="youtube.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "site",
+   "runtimeExecutable": "npm",
+   "runtimeArgs": [
+    "start"
+   ],
+   "port": 5178,
+   "autoPort": false
+  },
+  {
+   "name": "bake-gear",
+   "runtimeExecutable": "node",
+   "runtimeArgs": [
+    "tools/bake.mjs"
+   ],
+   "port": 5190,
+   "autoPort": false
+  }
+ ]
+}
